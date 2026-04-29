@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RAnzz CORE ULTIMATE</title>
+    <style>
+        :root {
+            --neon: #00ffa3;
+            --dark: #050a0e;
+            --panel: #0f171e;
+            --wa: #00a884;
+            --blue: #0088ff;
+            --red: #ff2e2e;
+        }
+
+        body {
+            background: var(--dark);
+            color: #e0e6ed;
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0; overflow: hidden; height: 100vh;
+        }
+
+        /* --- Efek LCD Scanline --- */
+        body::after {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.05) 50%), 
+                        linear-gradient(90deg, rgba(255,0,0,0.02), rgba(0,255,0,0.01), rgba(0,0,255,0.02));
+            z-index: 9999; background-size: 100% 2px, 2px 100%; pointer-events: none;
+        }
+
+        /* --- Auth Layer --- */
+        #auth-layer {
+            position: fixed; inset: 0; background: var(--dark);
+            z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .auth-card {
+            background: var(--panel); border: 2px solid var(--neon);
+            padding: 30px; border-radius: 20px; width: 100%; max-width: 350px; text-align: center;
+            box-shadow: 0 0 30px rgba(0,255,163,0.1);
+        }
+
+        /* --- Layout Utama --- */
+        #app-layer { display: none; height: 100vh; flex-direction: column; }
+
+        .header {
+            background: var(--panel); padding: 12px 15px; border-bottom: 1px solid var(--neon);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        /* --- Contact Bar --- */
+        #contact-bar {
+            background: #161d24; height: 85px; display: flex; align-items: center;
+            padding: 0 10px; gap: 15px; overflow-x: auto; border-bottom: 1px solid #30363d;
+        }
+        .contact { min-width: 55px; text-align: center; cursor: pointer; opacity: 0.6; transition: 0.3s; }
+        .contact.active { opacity: 1; transform: scale(1.1); }
+        .avatar {
+            width: 45px; height: 45px; border-radius: 50%; border: 2px solid var(--blue);
+            display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
+            background: var(--dark); font-weight: bold; color: var(--blue);
+        }
+        .contact.active .avatar { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 10px var(--neon); }
+        .add-btn {
+            min-width: 45px; height: 45px; border-radius: 50%; background: var(--neon);
+            color: black; display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; font-weight: bold; cursor: pointer;
+        }
+
+        /* --- Chat Board --- */
+        #chat-board { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; background: #080c11; }
+        .bubble { max-width: 85%; padding: 10px 14px; border-radius: 15px; font-size: 0.92rem; line-height: 1.4; position: relative; }
+        .in { align-self: flex-start; background: #1c2128; border: 1px solid #30363d; }
+        .out { align-self: flex-end; background: var(--wa); color: white; }
+        
+        .media-box img, .media-box video { width: 100%; border-radius: 10px; margin-top: 5px; border: 1px solid rgba(255,255,255,0.1); }
+
+        /* --- Input --- */
+        .input-area { background: var(--panel); padding: 10px; display: flex; gap: 10px; border-top: 1px solid #30363d; align-items: center; }
+        .msg-input-wrap { flex: 1; background: #1a242d; border-radius: 25px; display: flex; padding: 0 15px; border: 1px solid #334155; }
+        .msg-input-wrap input { background: transparent; border: none; color: white; padding: 12px; outline: none; width: 100%; }
+        .send-btn { background: var(--neon); border: none; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; }
+
+        .copy-badge { font-size: 0.6rem; color: var(--neon); cursor: pointer; border: 1px solid var(--neon); padding: 2px 6px; border-radius: 4px; margin-top: 4px; display: inline-block; }
+    </style>
+</head>
+<body>
+
+<div id="auth-layer">
+    <div class="auth-card">
+        <h2 style="color:var(--neon); margin:0;">RAnzz CORE</h2>
+        <p style="font-size:0.7rem; color:#8b949e; margin-bottom:20px;">VERIFIED PROTOCOL V.7</p>
+        <input type="text" id="auth-name" placeholder="Nama Anda" style="width:100%; padding:12px; border-radius:8px; background:#1a242d; border:1px solid #334155; color:white; margin-bottom:15px; box-sizing:border-box;">
+        <button onclick="systemLogin()" style="width:100%; padding:14px; background:var(--neon); border:none; border-radius:10px; font-weight:bold; cursor:pointer;">VERIFIKASI SISTEM</button>
+        <div id="auth-status" style="font-size:0.6rem; color:var(--blue); margin-top:15px;"></div>
+    </div>
+</div>
+
+<div id="app-layer">
+    <div class="header">
+        <div>
+            <b id="user-display" style="color:var(--neon)">User</b> <span style="color:var(--blue)">✓</span><br>
+            <div id="copy-id" class="copy-badge" onclick="copyID()">SALIN ID</div>
+        </div>
+        <button onclick="location.reload()" style="background:none; border:1px solid var(--red); color:var(--red); font-size:0.6rem; padding:4px 10px; border-radius:5px;">LOCK</button>
+    </div>
+
+    <div id="contact-bar">
+        <div class="add-btn" onclick="addNewFriend()">+</div>
+    </div>
+
+    <div id="chat-board">
+        <div style="text-align:center; padding-top:100px; color:#334155; font-size:0.8rem;">SILAHKAN PILIH TEMAN <br> UNTUK MEMULAI DEKRIPSI</div>
+    </div>
+
+    <div class="input-area">
+        <button onclick="document.getElementById('file-up').click()" style="background:none; border:none; font-size:1.5rem;">📎</button>
+        <input type="file" id="file-up" hidden accept="image/*,video/*" onchange="sendMedia()">
+        
+        <div class="msg-input-wrap">
+            <input type="text" id="msg-input" placeholder="Tulis pesan rahasia...">
+        </div>
+
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+</div>
+
+<script>
+    let user = null;
+    let friends = [];
+    let activeFriendIndex = null;
+
+    // --- LOGIKA LOGIN ---
+    function init() {
+        const local = localStorage.getItem('ranzz_ultimate');
+        if(local) {
+            user = JSON.parse(local);
+            document.getElementById('auth-name').value = user.name;
+            document.getElementById('auth-status').innerText = "ID TERVERIFIKASI: " + user.uid;
+        }
+        loadFriends();
+    }
+
+    function systemLogin() {
+        const nameInput = document.getElementById('auth-name').value.trim();
+        if(!nameInput) return alert("Nama tidak boleh kosong!");
+
+        if(!user) {
+            const uid = 'RNZ-V7-' + Math.random().toString(36).substr(2, 5).toUpperCase();
+            user = { name: nameInput, uid: uid };
+            localStorage.setItem('ranzz_ultimate', JSON.stringify(user));
+        } else if(user.name !== nameInput) {
+            return alert("TABRAK AKUN: Nama tidak cocok dengan sertifikat perangkat!");
+        }
+
+        document.getElementById('auth-layer').style.display = 'none';
+        document.getElementById('app-layer').style.display = 'flex';
+        document.getElementById('user-display').innerText = user.name;
+        document.getElementById('copy-id').innerText = user.uid + " (Salin)";
+    }
+
+    function copyID() {
+        navigator.clipboard.writeText(user.uid);
+        alert("ID Berhasil Disalin!");
+    }
+
+    // --- LOGIKA KONTAK & TEMAN ---
+    function addNewFriend() {
+        const fid = prompt("Masukkan ID Teman (RNZ-V7-XXXXX):");
+        if(!fid || !fid.includes('RNZ-')) return alert("ID Tidak Valid!");
+        const fname = prompt("Nama Panggilan:");
+        if(!fname) return;
+
+        friends.push({ id: fid, name: fname, history: [] });
+        saveFriends();
+        renderFriends();
+    }
+
+    function saveFriends() { localStorage.setItem('ranzz_friends', JSON.stringify(friends)); }
+    function loadFriends() {
+        const saved = localStorage.getItem('ranzz_friends');
+        if(saved) friends = JSON.parse(saved);
+        renderFriends();
+    }
+
+    function renderFriends() {
+        const bar = document.getElementById('contact-bar');
+        bar.innerHTML = '<div class="add-btn" onclick="addNewFriend()">+</div>';
+        friends.forEach((f, i) => {
+            const div = document.createElement('div');
+            div.className = `contact ${activeFriendIndex === i ? 'active' : ''}`;
+            div.onclick = () => selectFriend(i);
+            div.innerHTML = `<div class="avatar">${f.name[0]}</div><div style="font-size:0.6rem;">${f.name}</div>`;
+            bar.appendChild(div);
+        });
+    }
+
+    function selectFriend(index) {
+        activeFriendIndex = index;
+        renderFriends();
+        const board = document.getElementById('chat-board');
+        board.innerHTML = `<div style="text-align:center; font-size:0.65rem; color:var(--neon); margin-bottom:15px;">SALURAN AMAN DENGAN ${friends[index].name.toUpperCase()}</div>`;
+        friends[index].history.forEach(m => appendBubble(m.type, m.content, false));
+    }
+
+    // --- LOGIKA PESAN & MEDIA ---
+    function sendMessage() {
+        if(activeFriendIndex === null) return alert("Pilih teman dulu!");
+        const input = document.getElementById('msg-input');
+        if(!input.value.trim()) return;
+
+        appendBubble('out', input.value, true);
+        input.value = "";
+    }
+
+    function sendMedia() {
+        if(activeFriendIndex === null) return alert("Pilih teman dulu!");
+        const file = document.getElementById('file-up').files[0];
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            let html = `<div class="media-box">` + (file.type.includes('image') ? `<img src="${e.target.result}">` : `<video controls src="${e.target.result}"></video>`) + `</div>`;
+            appendBubble('out', html, true);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function appendBubble(type, content, save) {
+        const board = document.getElementById('chat-board');
+        const div = document.createElement('div');
+        div.className = `bubble ${type}`;
+        div.innerHTML = content + `<div style="font-size:0.5rem; opacity:0.4; text-align:right; margin-top:4px;">${new Date().toLocaleTimeString()}</div>`;
+        board.appendChild(div);
+        board.scrollTop = board.scrollHeight;
+
+        if(save) {
+            friends[activeFriendIndex].history.push({ type, content });
+            saveFriends();
+        }
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
